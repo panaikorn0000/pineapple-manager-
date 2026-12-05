@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบบริหารจัดการธุรกิจสับปะรด</title>
+
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- ฟอนต์ภาษาไทยอ่านง่าย (Prompt & Sarabun) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Sarabun', 'sans-serif'],
+          },
+          colors: {
+            pineapple: {
+              50: '#FFFBEB',
+              100: '#FEF3C7',
+              200: '#FDE68A',
+              300: '#FCD34D',
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706',
+              700: '#B45309',
+            },
+            leaf: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              200: '#A7F3D0',
+              600: '#059669',
+              700: '#047857',
+              800: '#065F46',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      background-color: #faf7f0;
+      color: #1f2937;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ปรับ scrollbar ให้อ่านง่าย */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f3efe6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d6c7a1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b8a372;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- แถบแจ้งเตือนภายในหน้า (แทน alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
+
+  <!-- ส่วนหัวของแอป -->
+  <header class="bg-gradient-to-r from-amber-500 via-yellow-500 to-emerald-600 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- ชื่อระบบและโลโก้สับปะรด -->
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl shadow-inner shrink-0">
+            🍍
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight">ระบบบัญชี & จัดการธุรกิจสับปะรด</h1>
+              <span id="firebase-status-badge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-white/20 text-white">
+                <span class="w-2 h-2 rounded-full bg-amber-200 animate-pulse"></span>
+                กำลังเชื่อมต่อ...
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-amber-50/95">
+              บันทึกสับปะรดรายวัน • ค่าจ้างลูกจ้าง 7 คน • ต้นทุนแฝง • สรุปยอดรายเดือน • ลูกค้าและยอดค้าง
+            </p>
+          </div>
+        </div>
+
+        <!-- เลือกวันที่ทำงาน + ปุ่มลัดวันที่ตัวอย่าง -->
+        <div class="flex flex-wrap items-center gap-2 bg-black/15 p-2 rounded-2xl">
+          <label for="global-date-input" class="text-xs sm:text-sm font-medium text-white px-1">
+            วันที่ทำงาน:
+          </label>
+          <input
+            type="date"
+            id="global-date-input"
+            class="bg-white text-gray-900 rounded-xl px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-300"
+          />
+          <span id="thai-date-display" class="text-xs sm:text-sm font-semibold bg-emerald-800/70 text-emerald-100 px-3 py-1.5 rounded-xl tabular-nums">
+            -
+          </span>
+          <button
+            type="button"
+            id="btn-sample-010169"
+            class="text-xs bg-amber-100 hover:bg-white text-amber-900 font-semibold px-2.5 py-1.5 rounded-xl transition cursor-pointer"
+            title="ข้ามไปดูข้อมูลตัวอย่างวันที่ 01/01/2569"
+          >
+            01/01/2569
+          </button>
+          <button
+            type="button"
+            id="btn-today"
+            class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-2.5 py-1.5 rounded-xl transition cursor-pointer"
+          >
+            วันนี้
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบเมนูนำทางหลัก -->
+      <nav class="flex gap-2 overflow-x-auto pt-3 mt-3 border-t border-white/20 no-scrollbar" aria-label="เมนูหลัก">
+        <button
+          type="button"
+          data-tab="daily"
+          class="nav-tab active-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white text-amber-900 shadow-sm"
+        >
+          <span>📝</span> บันทึกรายวัน & ต้นทุน
+        </button>
+        <button
+          type="button"
+          data-tab="monthly"
+          class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white/15 hover:bg-white/25 text-white"
+        >
+          <span>📊</span> สรุปรายวัน & รายเดือน
+        </button>
+        <button
+          type="button"
+          data-tab="customers"
+          class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white/15 hover:bg-white/25 text-white"
+        >
+          <span>👥</span> ลูกค้า & ยอดค้างชำระ
+        </button>
+        <button
+          type="button"
+          data-tab="datasets"
+          class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white/15 hover:bg-white/25 text-white"
+        >
+          <span>🗂️</span> จัดการชุดข้อมูล (Data)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- เนื้อหาหลัก -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- การ์ดสรุปตัวเลขสำคัญของวันที่เลือก -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">ยอดขายวันนี้</span>
+          <span class="text-xl">💰</span>
+        </div>
+        <div id="kpi-day-sales" class="mt-2 text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">0.00 ฿</div>
+        <div id="kpi-day-source-info" class="mt-1 text-xs text-gray-500 truncate">ยังไม่มีการบันทึกข้อมูลวันนี้</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">ต้นทุนรวมวันนี้</span>
+          <span class="text-xl">🧾</span>
+        </div>
+        <div id="kpi-day-cost" class="mt-2 text-2xl sm:text-3xl font-bold text-rose-600 tabular-nums">0.00 ฿</div>
+        <div id="kpi-day-cost-breakdown" class="mt-1 text-xs text-gray-500 truncate">รวมสับปะรด รถ ลูกจ้าง และต้นทุนแฝง</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-emerald-200/80 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">กำไร/ขาดทุนวันนี้</span>
+          <span class="text-xl">📈</span>
+        </div>
+        <div id="kpi-day-profit" class="mt-2 text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums">0.00 ฿</div>
+        <div id="kpi-day-workers-total" class="mt-1 text-xs text-gray-500 tabular-nums">ค่าจ้าง 7 คนวันนี้: 0.00 ฿</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-orange-600">ยอดเงินค้างของลูกค้า</span>
+          <span class="text-xl">⏳</span>
+        </div>
+        <div id="kpi-total-credit" class="mt-2 text-2xl sm:text-3xl font-bold text-orange-600 tabular-nums">0.00 ฿</div>
+        <div id="kpi-credit-customers-count" class="mt-1 text-xs text-gray-500">ลูกค้าค้างชำระ 0 ราย</div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- แท็บ 1: บันทึกรายวัน + ค่าจ้าง 7 คน + ต้นทุนแฝง -->
+    <!-- ========================================================= -->
+    <section id="tab-daily" class="tab-panel space-y-6">
+      <form id="daily-record-form" class="space-y-6">
+
+        <!-- ชุดที่ 1: รับสับปะรด ค่ารถ ค่าขับนายหัวรถ และยอดขายรายวัน -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-amber-200/80 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-amber-100 pb-3">
+            <div>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">ชุดข้อมูลที่ 1</span>
+              <h2 class="text-lg font-bold text-gray-900 mt-1">รับสับปะรด • ค่ารถ • ค่าขับนายหัวรถ • ยอดขาย</h2>
+            </div>
+            <div class="text-xs sm:text-sm text-gray-600 font-medium">
+              วันที่บันทึก: <span id="form-thai-date" class="font-bold text-amber-800 tabular-nums">-</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="source-location" class="block text-sm font-medium text-gray-700 mb-1">
+                แหล่งรับสับปะรดวันนี้
+              </label>
+              <input
+                type="text"
+                id="source-location"
+                placeholder="เช่น พัทลุง"
+                class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+
+            <div>
+              <label for="volume-tons" class="block text-sm font-medium text-gray-700 mb-1">
+                ปริมาณที่รับมา (ตัน)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                id="volume-tons"
+                placeholder="เช่น 4"
+                class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+
+            <div>
+              <label for="volume-kg" class="block text-sm font-medium text-gray-700 mb-1">
+                ปริมาณ (กิโลกรัม)
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                id="volume-kg"
+                placeholder="เช่น 4000"
+                class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+
+            <div>
+              <label for="pineapple-cost" class="block text-sm font-medium text-gray-700 mb-1">
+                ราคาสับปะรดที่รับมา (บาท)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                id="pineapple-cost"
+                placeholder="0.00"
+                class="calc-trigger w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+
+            <div>
+              <label for="truck-cost" class="block text-sm font-medium text-gray-700 mb-1">
+                จ่ายค่ารถ (บาท)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                id="truck-cost"
+                placeholder="0.00"
+                class="calc-trigger w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+
+            <div>
+              <label for="driver-leader-cost" class="block text-sm font-medium text-gray-700 mb-1">
+                จ่ายค่าขับให้นายหัวรถ (บาท)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                id="driver-leader-cost"
+                placeholder="0.00"
+                class="calc-trigger w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+
+            <div>
+              <label for="daily-sales" class="block text-sm font-semibold text-emerald-800 mb-1">
+                ยอดขายสับปะรดวันนี้ (บาท)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                id="daily-sales"
+                placeholder="0.00"
+                class="calc-trigger w-full rounded-xl border-2 border-emerald-300 bg-emerald-50/40 px-3.5 py-2 text-sm font-bold text-emerald-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+            </div>
+
+            <div>
+              <label for="daily-note" class="block text-sm font-medium text-gray-700 mb-1">
+                หมายเหตุประจำวัน
+              </label>
+              <input
+                type="text"
+                id="daily-note"
+                placeholder="เช่น สับปะรดสวย ส่งตลาดเช้า"
+                class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- ชุดที่ 2: บันทึกค่าจ้างลูกจ้างรายวัน 7 คน -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-amber-200/80 shadow-sm space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-amber-100 pb-3">
+            <div>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ชุดข้อมูลที่ 2</span>
+              <h2 class="text-lg font-bold text-gray-900 mt-1">ค่าจ้างลูกจ้างรายวัน (7 คน)</h2>
+              <p class="text-xs text-gray-500">1. เน • 2. นิค • 3. เป้ • 4. นัท • 5. เบนซ์ • 6. น้าลัก • 7. เบล</p>
+            </div>
+
+            <!-- เครื่องมือกรอกเท่ากันทั้ง 7 คน -->
+            <div class="flex flex-wrap items-center gap-2 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl">
+              <label for="quick-wage-all" class="text-xs font-semibold text-emerald-900">ใส่ค่าจ้างเท่ากันทั้ง 7 คน:</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                id="quick-wage-all"
+                placeholder="บาท/คน"
+                class="w-24 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs sm:text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+              <button
+                type="button"
+                id="btn-apply-wage-all"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"
+              >
+                ใส่ทุกคน
+              </button>
+            </div>
+          </div>
+
+          <div id="workers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- สร้างช่อง 7 คนด้วย JavaScript -->
+          </div>
+
+          <div class="flex items-center justify-between bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-4 py-3">
+            <span class="text-sm font-semibold text-emerald-950">รวมค่าจ้างลูกจ้าง 7 คนวันนี้</span>
+            <span id="workers-total-display" class="text-lg font-bold text-emerald-700 tabular-nums">0.00 บาท</span>
+          </div>
+        </div>
+
+        <!-- ชุดที่ 3: ต้นทุนแฝงรายวัน (ถุง 16x26, กระดาษ, ค่าไฟ, ค่าแผง, อื่นๆ) -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-amber-200/80 shadow-sm space-y-5">
+          <div class="border-b border-amber-100 pb-3">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">ชุดข้อมูลที่ 3</span>
+            <h2 class="text-lg font-bold text-gray-900 mt-1">ต้นทุนแฝงประจำวัน</h2>
+            <p class="text-xs text-gray-500">คำนวณราคาถุง 16×26 ตามจำนวนกิโลกรัม รวมกับกระดาษ ค่าไฟ ค่าแผง และต้นทุนแฝงอื่นๆ</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- ถุง 16x26 (กิโลกรัม x ราคาต่อกิโล) -->
+            <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
+              <div class="text-sm font-bold text-amber-950">🛍️ ราคาถุง 16×26</div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="bag-16x26-kg" class="block text-xs font-medium text-gray-700 mb-1">จำนวนถุง (กิโลกรัม)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    id="bag-16x26-kg"
+                    placeholder="กก."
+                    class="calc-trigger w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label for="bag-16x26-price" class="block text-xs font-medium text-gray-700 mb-1">ราคาต่อ กก. (บาท)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    id="bag-16x26-price"
+                    placeholder="บาท/กก."
+                    class="calc-trigger w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+              </div>
+              <div class="flex justify-between items-center pt-1 border-t border-amber-200/80 text-xs">
+                <span class="text-gray-600 font-medium">รวมค่าถุง 16×26:</span>
+                <span id="bag-16x26-subtotal" class="font-bold text-amber-900 text-sm tabular-nums">0.00 ฿</span>
+              </div>
+            </div>
+
+            <!-- กระดาษที่ต้องจ่าย & ค่าไฟ -->
+            <div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 space-y-3">
+              <div>
+                <label for="paper-cost" class="block text-sm font-medium text-gray-700 mb-1">
+                  📄 จำนวนกระดาษที่ต้องจ่าย (บาท)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  id="paper-cost"
+                  placeholder="0.00"
+                  class="calc-trigger w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+              <div>
+                <label for="electricity-cost" class="block text-sm font-medium text-gray-700 mb-1">
+                  💡 ค่าไฟ (บาท)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  id="electricity-cost"
+                  placeholder="0.00"
+                  class="calc-trigger w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+            </div>
+
+            <!-- ค่าแผง & ต้นทุนแฝงอื่นๆ -->
+            <div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 space-y-3">
+              <div>
+                <label for="stall-cost" class="block text-sm font-medium text-gray-700 mb-1">
+                  🏪 ค่าแผง (บาท)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  id="stall-cost"
+                  placeholder="0.00"
+                  class="calc-trigger w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+              <div>
+                <label for="other-hidden-cost" class="block text-sm font-medium text-gray-700 mb-1">
+                  📦 ต้นทุนแฝงอื่นๆ (เชือก น้ำแข็ง ถุงเล็ก ฯลฯ)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  id="other-hidden-cost"
+                  placeholder="0.00"
+                  class="calc-trigger w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-orange-50 border border-orange-200 rounded-xl px-4 py-3">
+            <span class="text-sm font-semibold text-orange-950">รวมต้นทุนแฝงทั้งหมดวันนี้</span>
+            <span id="hidden-cost-total-display" class="text-lg font-bold text-orange-700 tabular-nums">0.00 บาท</span>
+          </div>
+        </div>
+
+        <!-- กล่องสรุปต้นทุนของวันนี้ + ปุ่มบันทึก -->
+        <div class="bg-gradient-to-br from-amber-50 via-white to-emerald-50 rounded-2xl p-5 sm:p-6 border-2 border-amber-300 shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <div class="space-y-2">
+              <h3 class="text-base sm:text-lg font-bold text-gray-900">
+                สรุปต้นทุนของวันนี้ (<span class="selected-thai-date-short tabular-nums">-</span>)
+              </h3>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm tabular-nums">
+                <div class="bg-white/90 px-3 py-2 rounded-xl border border-gray-200">
+                  <div class="text-gray-500">ค่าสับปะรด</div>
+                  <div id="sum-pineapple-cost" class="font-bold text-gray-900">0.00 ฿</div>
+                </div>
+                <div class="bg-white/90 px-3 py-2 rounded-xl border border-gray-200">
+                  <div class="text-gray-500">ค่ารถ + นายหัวรถ</div>
+                  <div id="sum-transport-cost" class="font-bold text-gray-900">0.00 ฿</div>
+                </div>
+                <div class="bg-white/90 px-3 py-2 rounded-xl border border-gray-200">
+                  <div class="text-gray-500">ลูกจ้าง 7 คน</div>
+                  <div id="sum-workers-cost" class="font-bold text-emerald-700">0.00 ฿</div>
+                </div>
+                <div class="bg-white/90 px-3 py-2 rounded-xl border border-gray-200">
+                  <div class="text-gray-500">ต้นทุนแฝง</div>
+                  <div id="sum-hidden-cost" class="font-bold text-orange-700">0.00 ฿</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 pt-1">
+                <div class="text-sm sm:text-base font-bold text-rose-700 tabular-nums">
+                  ต้นทุนรวมวันนี้: <span id="sum-total-cost" class="text-xl">0.00 บาท</span>
+                </div>
+                <div class="text-sm sm:text-base font-bold tabular-nums">
+                  กำไร/ขาดทุนสุทธิ: <span id="sum-day-net" class="text-xl text-emerald-700">0.00 บาท</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
+              <button
+                type="button"
+                id="btn-clear-daily-form"
+                class="w-full sm:w-auto px-4 py-3 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-sm transition cursor-pointer"
+              >
+                ล้างช่องกรอก
+              </button>
+              <button
+                type="submit"
+                class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 hover:from-amber-600 hover:to-emerald-700 text-white font-bold text-sm sm:text-base shadow-md transition cursor-pointer"
+              >
+                💾 บันทึกข้อมูลรายวัน
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- แท็บ 2: สรุปรายวัน & สรุปยอดทุกเดือน -->
+    <!-- ========================================================= -->
+    <section id="tab-monthly" class="tab-panel hidden space-y-6">
+      <!-- ตัวกรองเดือนและปี พ.ศ. -->
+      <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">สรุปรายวันและสรุปยอดรายเดือน</h2>
+          <p class="text-xs sm:text-sm text-gray-500">ดูยอดขาย ต้นทุน ค่าจ้างลูกจ้าง 7 คน ต้นทุนแฝง และกำไรสุทธิแยกตามวันและเดือน</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="month-filter-select" class="text-sm font-medium text-gray-700">เลือกเดือน:</label>
+          <select
+            id="month-filter-select"
+            class="rounded-xl border border-gray-300 bg-amber-50/70 px-3.5 py-2 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+          ></select>
+        </div>
+      </div>
+
+      <!-- การ์ดสรุปของเดือนที่เลือก -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-xs">
+          <div class="text-xs font-semibold text-amber-700">ยอดขายรวมทั้งเดือน</div>
+          <div id="m-total-sales" class="mt-1 text-2xl font-bold text-gray-900 tabular-nums">0.00 ฿</div>
+          <div id="m-days-count" class="mt-1 text-xs text-gray-500">บันทึกทั้งหมด 0 วัน</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-rose-200 shadow-xs">
+          <div class="text-xs font-semibold text-rose-600">ต้นทุนรวมทั้งเดือน</div>
+          <div id="m-total-cost" class="mt-1 text-2xl font-bold text-rose-600 tabular-nums">0.00 ฿</div>
+          <div id="m-total-volume" class="mt-1 text-xs text-gray-500">ปริมาณรับเข้า: 0 ตัน</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-xs">
+          <div class="text-xs font-semibold text-emerald-700">กำไร/ขาดทุนสุทธิทั้งเดือน</div>
+          <div id="m-net-profit" class="mt-1 text-2xl font-bold text-emerald-700 tabular-nums">0.00 ฿</div>
+          <div class="mt-1 text-xs text-gray-500">ยอดขายหักต้นทุนรวม</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-orange-200 shadow-xs">
+          <div class="text-xs font-semibold text-orange-700">ค่าจ้าง 7 คน + ต้นทุนแฝง</div>
+          <div id="m-wages-hidden" class="mt-1 text-2xl font-bold text-orange-700 tabular-nums">0.00 ฿</div>
+          <div id="m-wages-hidden-detail" class="mt-1 text-xs text-gray-500">ค่าจ้าง 0 ฿ • แฝง 0 ฿</div>
+        </div>
+      </div>
+
+      <!-- ตารางสรุปรายวันในเดือนที่เลือก -->
+      <div class="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-amber-100 flex items-center justify-between">
+          <h3 class="text-base font-bold text-gray-900">ตารางสรุปรายวัน (เรียงตามวันที่)</h3>
+          <span class="text-xs text-gray-500">คลิก "แก้ไข" เพื่อเปิดวันที่นั้นในหน้าบันทึกรายวัน</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-amber-50/90 text-amber-950 text-xs sm:text-sm border-b border-amber-200">
+                <th class="py-3 px-4 font-semibold">วันที่ (พ.ศ.)</th>
+                <th class="py-3 px-4 font-semibold">แหล่งรับ / ปริมาณ</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดขาย</th>
+                <th class="py-3 px-4 font-semibold text-right">สับปะรด+รถ</th>
+                <th class="py-3 px-4 font-semibold text-right">ลูกจ้าง 7 คน</th>
+                <th class="py-3 px-4 font-semibold text-right">ต้นทุนแฝง</th>
+                <th class="py-3 px-4 font-semibold text-right">ต้นทุนรวม</th>
+                <th class="py-3 px-4 font-semibold text-right">กำไร/ขาดทุน</th>
+                <th class="py-3 px-4 font-semibold text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-daily-tbody" class="divide-y divide-gray-100 text-xs sm:text-sm tabular-nums">
+              <!-- เติมด้วย JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ตารางสรุปยอดทุกเดือน -->
+      <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-emerald-100 bg-emerald-50/40">
+          <h3 class="text-base font-bold text-emerald-950">สรุปยอดทุกเดือน (ภาพรวมรายเดือน)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-emerald-50/80 text-emerald-950 text-xs sm:text-sm border-b border-emerald-200">
+                <th class="py-3 px-4 font-semibold">เดือน / ปี (พ.ศ.)</th>
+                <th class="py-3 px-4 font-semibold text-right">จำนวนวันที่บันทึก</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดขายรวม</th>
+                <th class="py-3 px-4 font-semibold text-right">ค่าจ้าง 7 คน</th>
+                <th class="py-3 px-4 font-semibold text-right">ต้นทุนแฝง</th>
+                <th class="py-3 px-4 font-semibold text-right">ต้นทุนรวม</th>
+                <th class="py-3 px-4 font-semibold text-right">กำไร/ขาดทุนสุทธิ</th>
+              </tr>
+            </thead>
+            <tbody id="all-months-summary-tbody" class="divide-y divide-gray-100 text-xs sm:text-sm tabular-nums">
+              <!-- เติมด้วย JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- แท็บ 3: ข้อมูลลูกค้า ยอดซื้อรายเดือน และยอดเงินค้าง -->
+    <!-- ========================================================= -->
+    <section id="tab-customers" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- ฟอร์มเพิ่มข้อมูลลูกค้า -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-amber-200 shadow-sm space-y-4">
+          <div class="border-b border-amber-100 pb-3">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">เพิ่มลูกค้า</span>
+            <h2 class="text-lg font-bold text-gray-900 mt-1">เพิ่มรายชื่อลูกค้าใหม่</h2>
+          </div>
+
+          <form id="add-customer-form" class="space-y-3.5">
+            <div>
+              <label for="customer-name" class="block text-sm font-medium text-gray-700 mb-1">ชื่อลูกค้า / ชื่อแผง *</label>
+              <input
+                type="text"
+                id="customer-name"
+                required
+                placeholder="เช่น แผงป้าแดง / คุณสมชาย"
+                class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="customer-phone" class="block text-sm font-medium text-gray-700 mb-1">เบอร์โทรศัพท์</label>
+                <input
+                  type="text"
+                  id="customer-phone"
+                  placeholder="เช่น 08x-xxx-xxxx"
+                  class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+              <div>
+                <label for="customer-initial-credit" class="block text-sm font-medium text-gray-700 mb-1">ยอดเงินค้างยกมา (บาท)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  id="customer-initial-credit"
+                  placeholder="0.00"
+                  class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="customer-note" class="block text-sm font-medium text-gray-700 mb-1">หมายเหตุลูกค้า</label>
+              <input
+                type="text"
+                id="customer-note"
+                placeholder="เช่น รับสับปะรดทุกเช้า / จ่ายทุกศุกร์"
+                class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl transition cursor-pointer"
+            >
+              + บันทึกรายชื่อลูกค้า
+            </button>
+          </form>
+        </div>
+
+        <!-- ฟอร์มบันทึกการซื้อสินค้าของลูกค้า (คำนวณยอดซื้อรายเดือน + ยอดค้างอัตโนมัติ) -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-emerald-200 shadow-sm space-y-4">
+          <div class="border-b border-emerald-100 pb-3">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">บันทึกการซื้อ</span>
+            <h2 class="text-lg font-bold text-gray-900 mt-1">บันทึกยอดซื้อของลูกค้า & ยอดค้าง</h2>
+          </div>
+
+          <form id="customer-purchase-form" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="purchase-customer-select" class="block text-sm font-medium text-gray-700 mb-1">เลือกลูกค้า *</label>
+                <select
+                  id="purchase-customer-select"
+                  required
+                  class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                >
+                  <option value="">-- กรุณาเลือกลูกค้า --</option>
+                </select>
+              </div>
+              <div>
+                <label for="purchase-date-input" class="block text-sm font-medium text-gray-700 mb-1">วันที่ซื้อสินค้า</label>
+                <input
+                  type="date"
+                  id="purchase-date-input"
+                  class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="purchase-amount" class="block text-sm font-medium text-gray-700 mb-1">ยอดซื้อสินค้า (บาท) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="purchase-amount"
+                  required
+                  placeholder="0.00"
+                  class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                />
+              </div>
+              <div>
+                <label for="purchase-paid" class="block text-sm font-medium text-gray-700 mb-1">จ่ายเงินแล้ววันนี้ (บาท)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  id="purchase-paid"
+                  placeholder="0.00"
+                  class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm">
+              <span class="text-orange-900 font-medium">ยอดค้างเพิ่มจากบิลนี้:</span>
+              <span id="purchase-credit-preview" class="font-bold text-orange-600 tabular-nums">0.00 บาท</span>
+            </div>
+
+            <div>
+              <label for="purchase-note" class="block text-sm font-medium text-gray-700 mb-1">รายละเอียดสินค้า</label>
+              <input
+                type="text"
+                id="purchase-note"
+                placeholder="เช่น สับปะรดพัทลุง 50 ถุง"
+                class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition cursor-pointer"
+            >
+              + บันทึกรายการซื้อของลูกค้า
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ตาราง 1-10 อันดับลูกค้าที่มียอดสั่งซื้อมากที่สุด -->
+      <div class="bg-white rounded-2xl border border-amber-300 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-amber-100 bg-gradient-to-r from-amber-50/90 to-emerald-50/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-950">
+              Top 10 Customers
+            </span>
+            <h3 class="text-base sm:text-lg font-bold text-gray-900 mt-1">🏆 1–10 อันดับลูกค้าที่มียอดสั่งซื้อมากที่สุด</h3>
+            <p class="text-xs text-gray-500">จัดอันดับอัตโนมัติจากยอดซื้อสินค้าของลูกค้าแต่ละราย</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="top-customers-scope" class="text-xs sm:text-sm font-medium text-gray-700">ช่วงเวลา:</label>
+            <select
+              id="top-customers-scope"
+              class="rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            >
+              <option value="month">เฉพาะเดือนที่เลือก</option>
+              <option value="all">สะสมทั้งหมด</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-amber-50/70 text-amber-950 text-xs sm:text-sm border-b border-amber-200">
+                <th class="py-3 px-4 font-semibold w-28 text-center">อันดับ</th>
+                <th class="py-3 px-4 font-semibold">ชื่อลูกค้า</th>
+                <th class="py-3 px-4 font-semibold">เบอร์โทร</th>
+                <th class="py-3 px-4 font-semibold text-right">จำนวนบิล</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดสั่งซื้อรวม</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดค้างชำระ</th>
+              </tr>
+            </thead>
+            <tbody id="top-10-customers-tbody" class="divide-y divide-gray-100 text-xs sm:text-sm tabular-nums">
+              <!-- เติมด้วย JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ตารางสรุปข้อมูลลูกค้า ยอดซื้อรายเดือน และยอดเงินค้าง -->
+      <div class="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-amber-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-gray-900">รายชื่อลูกค้า • ยอดซื้อรายเดือน • ยอดค้างชำระ</h3>
+            <p class="text-xs text-gray-500">ดูได้ว่าแต่ละคนซื้อกี่บาทต่อเดือน และกดรับชำระหนี้ได้ทันที</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="customer-month-select" class="text-xs sm:text-sm font-medium text-gray-700">ดูยอดซื้อของเดือน:</label>
+            <select
+              id="customer-month-select"
+              class="rounded-xl border border-gray-300 bg-amber-50/60 px-3 py-1.5 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400"
+            ></select>
+            <input
+              type="text"
+              id="customer-search-input"
+              placeholder="ค้นหาชื่อลูกค้า..."
+              class="rounded-xl border border-gray-300 px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+            />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-amber-50/90 text-amber-950 text-xs sm:text-sm border-b border-amber-200">
+                <th class="py-3 px-4 font-semibold">ชื่อลูกค้า</th>
+                <th class="py-3 px-4 font-semibold">เบอร์โทร / หมายเหตุ</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดซื้อในเดือนที่เลือก</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดซื้อสะสมทั้งหมด</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดเงินค้างชำระ</th>
+                <th class="py-3 px-4 font-semibold text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="customers-summary-tbody" class="divide-y divide-gray-100 text-xs sm:text-sm tabular-nums">
+              <!-- เติมด้วย JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ประวัติการซื้อและการชำระของลูกค้า -->
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-100">
+          <h3 class="text-base font-bold text-gray-900">ประวัติการซื้อและการชำระหนี้ของลูกค้า</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50 text-gray-700 text-xs sm:text-sm border-b border-gray-200">
+                <th class="py-3 px-4 font-semibold">วันที่ (พ.ศ.)</th>
+                <th class="py-3 px-4 font-semibold">ลูกค้า</th>
+                <th class="py-3 px-4 font-semibold">ประเภท / รายละเอียด</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดซื้อ</th>
+                <th class="py-3 px-4 font-semibold text-right">จ่ายแล้ว / ชำระเพิ่ม</th>
+                <th class="py-3 px-4 font-semibold text-right">ค้างเพิ่ม</th>
+                <th class="py-3 px-4 font-semibold text-center">ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="customer-transactions-tbody" class="divide-y divide-gray-100 text-xs sm:text-sm tabular-nums">
+              <!-- เติมด้วย JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- แท็บ 4: จัดการชุดข้อมูลแยกชุด (Data Sets Manager) -->
+    <!-- ========================================================= -->
+    <section id="tab-datasets" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-amber-200 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-amber-100 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900">จัดการชุดข้อมูล (Data Collections) & สำรองข้อมูล</h2>
+            <p class="text-xs sm:text-sm text-gray-500">
+              ข้อมูลถูกแยกเป็นชุดชัดเจนทั้งบน Firebase Firestore และสำรองในเครื่อง เพื่อให้ตรวจสอบ แก้ไข หรือส่งออกได้สะดวก
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="btn-seed-sample-data"
+              class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition cursor-pointer"
+            >
+              ✨ เติมข้อมูลตัวอย่าง (01/01/2569)
+            </button>
+            <button
+              type="button"
+              id="btn-export-json"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition cursor-pointer"
+            >
+              ⬇️ ส่งออกไฟล์ JSON
+            </button>
+            <button
+              type="button"
+              id="btn-export-daily-csv"
+              class="bg-gray-800 hover:bg-gray-900 text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition cursor-pointer"
+            >
+              📄 ส่งออกรายวัน (CSV)
+            </button>
+          </div>
+        </div>
+
+        <!-- สรุปจำนวนรายการในแต่ละชุดข้อมูล -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="text-xs text-amber-800 font-medium">ชุดข้อมูล 1: บันทึกรายวัน</div>
+            <div id="ds-count-daily" class="text-2xl font-bold text-amber-950 mt-1 tabular-nums">0 รายการ</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-800 font-medium">ชุดข้อมูล 2: ค่าจ้างลูกจ้าง 7 คน</div>
+            <div id="ds-count-workers" class="text-2xl font-bold text-emerald-950 mt-1 tabular-nums">7 คน / วัน</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-orange-50 border border-orange-200">
+            <div class="text-xs text-orange-800 font-medium">ชุดข้อมูล 3: รายชื่อลูกค้า</div>
+            <div id="ds-count-customers" class="text-2xl font-bold text-orange-950 mt-1 tabular-nums">0 ราย</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200">
+            <div class="text-xs text-sky-800 font-medium">ชุดข้อมูล 4: ประวัติซื้อ/ชำระ</div>
+            <div id="ds-count-tx" class="text-2xl font-bold text-sky-950 mt-1 tabular-nums">0 รายการ</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- รายการชุดข้อมูลรายวันทั้งหมด -->
+      <div class="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-amber-100">
+          <h3 class="text-base font-bold text-gray-900">ชุดข้อมูลบันทึกรายวันทั้งหมด (ดูรายละเอียด / แก้ไข / ลบ)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-amber-50/90 text-amber-950 text-xs sm:text-sm border-b border-amber-200">
+                <th class="py-3 px-4 font-semibold">วันที่ (พ.ศ.)</th>
+                <th class="py-3 px-4 font-semibold">แหล่งรับ & ปริมาณ</th>
+                <th class="py-3 px-4 font-semibold text-right">ยอดขาย</th>
+                <th class="py-3 px-4 font-semibold text-right">ต้นทุนรวม</th>
+                <th class="py-3 px-4 font-semibold text-right">กำไร/ขาดทุน</th>
+                <th class="py-3 px-4 font-semibold">หมายเหตุ</th>
+                <th class="py-3 px-4 font-semibold text-center">การทำงาน</th>
+              </tr>
+            </thead>
+            <tbody id="datasets-daily-tbody" class="divide-y divide-gray-100 text-xs sm:text-sm tabular-nums">
+              <!-- เติมด้วย JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- โมดัลรับชำระหนี้ / ตัดยอดค้างชำระของลูกค้า -->
+  <div id="pay-credit-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-amber-200 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-bold text-gray-900">รับชำระหนี้ / ตัดยอดค้างชำระ</h3>
+        <button type="button" id="close-pay-modal" class="text-gray-400 hover:text-gray-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <form id="pay-credit-form" class="space-y-4">
+        <input type="hidden" id="pay-customer-id" />
+        <div>
+          <div class="text-xs text-gray-500">ลูกค้า</div>
+          <div id="pay-customer-name" class="text-base font-bold text-gray-900">-</div>
+        </div>
+        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 flex justify-between items-center">
+          <span class="text-sm text-orange-900 font-medium">ยอดค้างชำระปัจจุบัน:</span>
+          <span id="pay-current-credit" class="text-lg font-extrabold text-orange-600 tabular-nums">0.00 ฿</span>
+        </div>
+        <div>
+          <label for="pay-amount-input" class="block text-sm font-medium text-gray-700 mb-1">
+            จำนวนเงินที่ลูกค้านำมาจ่ายวันนี้ (บาท)
+          </label>
+          <input
+            type="number"
+            step="0.01"
+            min="0.01"
+            id="pay-amount-input"
+            required
+            class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-base font-bold text-emerald-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          />
+          <button
+            type="button"
+            id="btn-pay-full"
+            class="mt-2 text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+          >
+            จ่ายเต็มยอดค้างทั้งหมด
+          </button>
+        </div>
+        <div>
+          <label for="pay-note-input" class="block text-sm font-medium text-gray-700 mb-1">
+            หมายเหตุการรับชำระ
+          </label>
+          <input
+            type="text"
+            id="pay-note-input"
+            placeholder="เช่น โอนเงินเข้าบัญชีแม่ / จ่ายเงินสด"
+            class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button
+            type="submit"
+            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition cursor-pointer"
+          >
+            ยืนยันรับชำระเงิน
+          </button>
+          <button
+            type="button"
+            id="cancel-pay-modal"
+            class="px-4 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 cursor-pointer"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- โมดัลดูรายละเอียดชุดข้อมูลรายวัน -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-amber-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 id="detail-modal-title" class="text-lg font-bold text-gray-900">รายละเอียดข้อมูลรายวัน</h3>
+        <button type="button" id="close-detail-modal" class="text-gray-400 hover:text-gray-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="detail-modal-body" class="space-y-3 text-sm"></div>
+      <div class="pt-2 flex justify-end">
+        <button
+          type="button"
+          id="btn-close-detail-bottom"
+          class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2 rounded-xl cursor-pointer"
+        >
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ส่วนท้าย -->
+  <footer class="bg-white border-t border-amber-200/70 py-4 px-4 text-center text-xs text-gray-500">
+    ระบบจัดการธุรกิจสับปะรด • เชื่อมต่อ Firebase Project: <span class="font-semibold text-gray-700">pineapple2-8e3bd</span> • รองรับการทำงานร่วมกับแคชสำรองในเครื่อง
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- สคริปต์หลัก: เชื่อมต่อ Firebase Firestore + คำนวณ + แสดงผล -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      enableNetwork,
+      disableNetwork
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // การตั้งค่า Firebase ของโปรเจกต์ pineapple2-8e3bd
+    const firebaseConfig = {
+      apiKey: "AIzaSyCsVucgwzaHQO_5vtap7zXrfbZW6X1zAfo",
+      authDomain: "pineapple2-8e3bd.firebaseapp.com",
+      projectId: "pineapple2-8e3bd",
+      storageBucket: "pineapple2-8e3bd.firebasestorage.app",
+      messagingSenderId: "574223430150",
+      appId: "1:574223430150:web:1fc5d4f4bc54783ec88987",
+      measurementId: "G-TXQT0J60F5"
+    };
+
+    // รายชื่อลูกจ้างทั้ง 7 คนตามที่ระบุ
+    const WORKERS_LIST = [
+      { id: "w1_ne", name: "1. เน" },
+      { id: "w2_nick", name: "2. นิค" },
+      { id: "w3_pae", name: "3. เป้" },
+      { id: "w4_nut", name: "4. นัท" },
+      { id: "w5_benz", name: "5. เบนซ์" },
+      { id: "w6_nalak", name: "6. น้าลัก" },
+      { id: "w7_bell", name: "7. เบล" }
+    ];
+
+    const THAI_MONTHS = [
+      "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+      "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+    ];
+
+    const CACHE_KEY = "pineapple_business_cache_v1";
+
+    // สถานะหลักของแอปพลิเคชัน
+    const state = {
+      selectedDate: "2026-01-01",
+      dailyRecords: {},
+      customers: [],
+      customerTx: [],
+      isFirestoreReady: false
+    };
+
+    // เริ่มต้น Firebase, Analytics (ถ้าเบราว์เซอร์รองรับ) และ Firestore อย่างปลอดภัย
+    let app = null;
+    let analytics = null;
+    let db = null;
+
+    try {
+      app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      updateFirebaseBadge("connecting", "กำลังเชื่อมต่อ Firestore...");
+
+      isAnalyticsSupported()
+        .then((supported) => {
+          if (supported) {
+            analytics = getAnalytics(app);
+          }
+        })
+        .catch(() => {
+          // ข้าม Analytics หากสภาพแวดล้อมไม่รองรับ เช่น iframe หรือ ad-blocker
+        });
+    } catch (err) {
+      console.error("Firebase init error:", err);
+      updateFirebaseBadge("offline", "โหมดสำรองในเครื่อง (Offline)");
+    }
+
+    // =========================================================
+    // ฟังก์ชันช่วยเหลือด้านวันที่ (รองรับ พ.ศ. เช่น 01/01/2569)
+    // =========================================================
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    // แปลง YYYY-MM-DD เป็นรูปแบบไทย วว/ดด/พศ เช่น 01/01/2569
+    function formatThaiDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return "-";
+      const [yStr, mStr, dStr] = isoDate.split("-");
+      const beYear = parseInt(yStr, 10) + 543;
+      return `${dStr}/${mStr}/${beYear}`;
+    }
+
+    // แปลง YYYY-MM เป็นชื่อเดือนภาษาไทย + พ.ศ. เช่น มกราคม 2569
+    function formatThaiMonthYear(ym) {
+      if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return "-";
+      const [yStr, mStr] = ym.split("-");
+      const mIdx = parseInt(mStr, 10) - 1;
+      const beYear = parseInt(yStr, 10) + 543;
+      return `${THAI_MONTHS[mIdx] || mStr} ${beYear}`;
+    }
+
+    function formatMoney(num) {
+      const val = Number(num) || 0;
+      return val.toLocaleString("th-TH", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function parseNum(idOrEl) {
+      const el = typeof idOrEl === "string" ? document.getElementById(idOrEl) : idOrEl;
+      if (!el) return 0;
+      const n = parseFloat(el.value);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colorClass =
+        type === "success"
+          ? "bg-emerald-700 text-white border-emerald-500"
+          : type === "warning"
+          ? "bg-amber-600 text-white border-amber-400"
+          : "bg-rose-600 text-white border-rose-400";
+
+      toast.className = `pointer-events-auto border-l-4 ${colorClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-x-4");
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateFirebaseBadge(status, label) {
+      const badge = document.getElementById("firebase-status-badge");
+      if (!badge) return;
+      if (status === "connected") {
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-900/60 text-emerald-100 border border-emerald-300/40";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-300"></span>${escapeHtml(label)}`;
+      } else if (status === "connecting") {
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-white/20 text-white";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-200 animate-pulse"></span>${escapeHtml(label)}`;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-900/60 text-amber-100 border border-amber-300/40";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300"></span>${escapeHtml(label)}`;
+      }
+    }
+
+    // =========================================================
+    // แคชสำรองในเครื่อง (LocalStorage) & ซิงค์ Firestore
+    // =========================================================
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify({
+            dailyRecords: state.dailyRecords,
+            customers: state.customers,
+            customerTx: state.customerTx
+          })
+        );
+      } catch (e) {
+        console.warn("Cache write failed:", e);
+      }
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed.dailyRecords && typeof parsed.dailyRecords === "object") {
+          state.dailyRecords = parsed.dailyRecords;
+        }
+        if (Array.isArray(parsed.customers)) {
+          state.customers = parsed.customers;
+        }
+        if (Array.isArray(parsed.customerTx)) {
+          state.customerTx = parsed.customerTx;
+        }
+        return true;
+      } catch (e) {
+        console.warn("Cache read failed:", e);
+        return false;
+      }
+    }
+
+    // เติมข้อมูลตัวอย่างวันที่ 01/01/2569 (2026-01-01) และลูกค้าตัวอย่างหากยังไม่เคยมีข้อมูล
+    function getSampleSeedData() {
+      const sampleDate = "2026-01-01"; // 01/01/2569
+      const wages = {
+        w1_ne: 450,
+        w2_nick: 450,
+        w3_pae: 450,
+        w4_nut: 450,
+        w5_benz: 450,
+        w6_nalak: 400,
+        w7_bell: 450
+      };
+      const workersTotal = Object.values(wages).reduce((a, b) => a + b, 0);
+      const pineappleCost = 28000;
+      const truckCost = 4500;
+      const driverLeaderCost = 1500;
+      const bagKg = 6;
+      const bagPricePerKg = 85;
+      const bagTotal = bagKg * bagPricePerKg;
+      const paperCost = 320;
+      const electricityCost = 250;
+      const stallCost = 500;
+      const otherHiddenCost = 180;
+      const hiddenTotal = bagTotal + paperCost + electricityCost + stallCost + otherHiddenCost;
+      const totalCost = pineappleCost + truckCost + driverLeaderCost + workersTotal + hiddenTotal;
+      const dailySales = 46500;
+
+      const sampleDaily = {
+        [sampleDate]: {
+          date: sampleDate,
+          sourceLocation: "พัทลุง",
+          volumeTons: 4,
+          volumeKg: 4000,
+          pineappleCost,
+          truckCost,
+          driverLeaderCost,
+          wages,
+          workersTotal,
+          bag16x26Kg: bagKg,
+          bag16x26Price: bagPricePerKg,
+          bag16x26Total: bagTotal,
+          paperCost,
+          electricityCost,
+          stallCost,
+          otherHiddenCost,
+          hiddenTotal,
+          totalCost,
+          dailySales,
+          netProfit: dailySales - totalCost,
+          note: "รับสับปะรดพัทลุง 4 ตัน ต้นปี 01/01/2569",
+          updatedAt: new Date().toISOString()
+        }
+      };
+
+      const sampleCustomers = [
+        {
+          id: "cust_pa_daeng",
+          name: "แผงป้าแดง (ตลาดเช้า)",
+          phone: "081-234-5678",
+          creditBalance: 4500,
+          note: "รับประจำทุกวัน"
+        },
+        {
+          id: "cust_khun_somchai",
+          name: "คุณสมชาย ขายส่ง",
+          phone: "089-876-5432",
+          creditBalance: 2800,
+          note: "จ่ายทุกสิ้นสัปดาห์"
+        }
+      ];
+
+      const sampleTx = [
+        {
+          id: "tx_sample_1",
+          customerId: "cust_pa_daeng",
+          customerName: "แผงป้าแดง (ตลาดเช้า)",
+          date: sampleDate,
+          type: "purchase",
+          amount: 14500,
+          paid: 10000,
+          creditAdded: 4500,
+          note: "สับปะรดพัทลุง 100 ถุง"
+        },
+        {
+          id: "tx_sample_2",
+          customerId: "cust_khun_somchai",
+          customerName: "คุณสมชาย ขายส่ง",
+          date: sampleDate,
+          type: "purchase",
+          amount: 8800,
+          paid: 6000,
+          creditAdded: 2800,
+          note: "สับปะรดคัดพิเศษ"
+        }
+      ];
+
+      return { sampleDaily, sampleCustomers, sampleTx };
+    }
+
+    async function seedSampleData(force = false) {
+      const { sampleDaily, sampleCustomers, sampleTx } = getSampleSeedData();
+
+      if (force || !state.dailyRecords["2026-01-01"]) {
+        state.dailyRecords["2026-01-01"] = sampleDaily["2026-01-01"];
+        await persistDailyRecord("2026-01-01", sampleDaily["2026-01-01"]);
+      }
+
+      if (force || state.customers.length === 0) {
+        for (const c of sampleCustomers) {
+          if (force || !state.customers.some((x) => x.id === c.id)) {
+            const idx = state.customers.findIndex((x) => x.id === c.id);
+            if (idx >= 0) state.customers[idx] = c;
+            else state.customers.push(c);
+            await persistCustomer(c);
+          }
+        }
+      }
+
+      if (force || state.customerTx.length === 0) {
+        for (const t of sampleTx) {
+          if (force || !state.customerTx.some((x) => x.id === t.id)) {
+            const idx = state.customerTx.findIndex((x) => x.id === t.id);
+            if (idx >= 0) state.customerTx[idx] = t;
+            else state.customerTx.push(t);
+            await persistCustomerTx(t);
+          }
+        }
+      }
+
+      saveLocalCache();
+      renderAll();
+      showToast("เติมข้อมูลตัวอย่างวันที่ 01/01/2569 และข้อมูลลูกค้าเรียบร้อยแล้ว");
+    }
+
+    // ฟังก์ชันเขียนข้อมูลลง Firestore พร้อมสำรองลง LocalStorage เสมอ
+    async function persistDailyRecord(dateKey, recordObj) {
+      state.dailyRecords[dateKey] = recordObj;
+      saveLocalCache();
+      if (!db) return;
+      try {
+        await setDoc(doc(db, "daily_records", dateKey), recordObj);
+      } catch (err) {
+        console.warn("Firestore setDoc daily_records fallback:", err.message);
+      }
+    }
+
+    async function removeDailyRecord(dateKey) {
+      delete state.dailyRecords[dateKey];
+      saveLocalCache();
+      if (!db) return;
+      try {
+        await deleteDoc(doc(db, "daily_records", dateKey));
+      } catch (err) {
+        console.warn("Firestore deleteDoc daily_records fallback:", err.message);
+      }
+    }
+
+    async function persistCustomer(customerObj) {
+      const idx = state.customers.findIndex((c) => c.id === customerObj.id);
+      if (idx >= 0) state.customers[idx] = customerObj;
+      else state.customers.push(customerObj);
+      saveLocalCache();
+      if (!db) return;
+      try {
+        await setDoc(doc(db, "customers", customerObj.id), customerObj);
+      } catch (err) {
+        console.warn("Firestore setDoc customers fallback:", err.message);
+      }
+    }
+
+    async function removeCustomer(customerId) {
+      state.customers = state.customers.filter((c) => c.id !== customerId);
+      saveLocalCache();
+      if (!db) return;
+      try {
+        await deleteDoc(doc(db, "customers", customerId));
+      } catch (err) {
+        console.warn("Firestore deleteDoc customers fallback:", err.message);
+      }
+    }
+
+    async function persistCustomerTx(txObj) {
+      const idx = state.customerTx.findIndex((t) => t.id === txObj.id);
+      if (idx >= 0) state.customerTx[idx] = txObj;
+      else state.customerTx.unshift(txObj);
+      saveLocalCache();
+      if (!db) return;
+      try {
+        await setDoc(doc(db, "customer_transactions", txObj.id), txObj);
+      } catch (err) {
+        console.warn("Firestore setDoc customer_transactions fallback:", err.message);
+      }
+    }
+
+    async function removeCustomerTx(txId) {
+      state.customerTx = state.customerTx.filter((t) => t.id !== txId);
+      saveLocalCache();
+      if (!db) return;
+      try {
+        await deleteDoc(doc(db, "customer_transactions", txId));
+      } catch (err) {
+        console.warn("Firestore deleteDoc customer_transactions fallback:", err.message);
+      }
+    }
+
+    // สมัครรับข้อมูลแบบเรียลไทม์จาก Firestore (หากเปิดใช้งาน Firestore rules แล้วจะอัปเดตทันที)
+    function attachFirestoreListeners() {
+      if (!db) return;
+
+      let connectedCount = 0;
+      const markConnectedIfAny = () => {
+        connectedCount += 1;
+        if (!state.isFirestoreReady) {
+          state.isFirestoreReady = true;
+          updateFirebaseBadge("connected", "เชื่อมต่อ Firebase Firestore แล้ว");
+        }
+      };
+
+      window.addEventListener("online", () => {
+        if (!db) return;
+        enableNetwork(db).catch(() => {});
+      });
+
+      window.addEventListener("offline", () => {
+        updateFirebaseBadge("offline", "ออฟไลน์ • ใช้แคชสำรองชั่วคราว");
+        if (!db) return;
+        disableNetwork(db).catch(() => {});
+      });
+
+      onSnapshot(
+        collection(db, "daily_records"),
+        (snap) => {
+          markConnectedIfAny();
+          const remoteMap = {};
+          snap.forEach((d) => {
+            remoteMap[d.id] = d.data();
+          });
+          state.dailyRecords = { ...state.dailyRecords, ...remoteMap };
+          saveLocalCache();
+          renderAll();
+        },
+        (err) => {
+          console.warn("daily_records listener:", err.message);
+          updateFirebaseBadge("offline", "โหมดสำรองในเครื่อง (ตรวจสิทธิ์ Firestore)");
+          showToast("ยังเชื่อมต่อ Firestore ไม่ได้ กรุณาเปิด Firestore Database และตั้งค่า Rules ใน Firebase Console", "warning");
+        }
+      );
+
+      onSnapshot(
+        collection(db, "customers"),
+        (snap) => {
+          markConnectedIfAny();
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          if (list.length > 0 || connectedCount > 0) {
+            const merged = new Map();
+            state.customers.forEach((c) => merged.set(c.id, c));
+            list.forEach((c) => merged.set(c.id, c));
+            state.customers = Array.from(merged.values());
+            saveLocalCache();
+            renderCustomersSection();
+            renderKpis();
+          }
+        },
+        (err) => {
+          console.warn("customers listener:", err.message);
+        }
+      );
+
+      onSnapshot(
+        collection(db, "customer_transactions"),
+        (snap) => {
+          markConnectedIfAny();
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          if (list.length > 0) {
+            const merged = new Map();
+            state.customerTx.forEach((t) => merged.set(t.id, t));
+            list.forEach((t) => merged.set(t.id, t));
+            state.customerTx = Array.from(merged.values());
+            saveLocalCache();
+            renderCustomersSection();
+          }
+        },
+        (err) => {
+          console.warn("customer_transactions listener:", err.message);
+        }
+      );
+    }
+
+    // =========================================================
+    // สร้างช่องกรอกค่าจ้างลูกจ้าง 7 คน
+    // =========================================================
+    function buildWorkersInputs() {
+      const grid = document.getElementById("workers-grid");
+      grid.innerHTML = "";
+      WORKERS_LIST.forEach((w) => {
+        const div = document.createElement("div");
+        div.className = "flex items-center justify-between gap-2 bg-gray-50 hover:bg-emerald-50/40 border border-gray-200 rounded-xl px-3 py-2 transition";
+        div.innerHTML = `
+          <label for="wage-${w.id}" class="text-sm font-semibold text-gray-800 whitespace-nowrap">
+            ${escapeHtml(w.name)}
+          </label>
+          <div class="flex items-center gap-1.5">
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              id="wage-${w.id}"
+              data-worker-id="${w.id}"
+              placeholder="0"
+              class="worker-wage-input calc-trigger w-24 sm:w-28 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            />
+            <span class="text-xs text-gray-500">฿</span>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    // อ่านค่าจากฟอร์มรายวันปัจจุบันและคำนวณต้นทุน/กำไรสด
+    function readDailyFormValues() {
+      const wages = {};
+      let workersTotal = 0;
+      WORKERS_LIST.forEach((w) => {
+        const val = parseNum(`wage-${w.id}`);
+        wages[w.id] = val;
+        workersTotal += val;
+      });
+
+      const pineappleCost = parseNum("pineapple-cost");
+      const truckCost = parseNum("truck-cost");
+      const driverLeaderCost = parseNum("driver-leader-cost");
+
+      const bag16x26Kg = parseNum("bag-16x26-kg");
+      const bag16x26Price = parseNum("bag-16x26-price");
+      const bag16x26Total = bag16x26Kg * bag16x26Price;
+
+      const paperCost = parseNum("paper-cost");
+      const electricityCost = parseNum("electricity-cost");
+      const stallCost = parseNum("stall-cost");
+      const otherHiddenCost = parseNum("other-hidden-cost");
+
+      const hiddenTotal = bag16x26Total + paperCost + electricityCost + stallCost + otherHiddenCost;
+      const transportAndFruitCost = pineappleCost + truckCost + driverLeaderCost;
+      const totalCost = transportAndFruitCost + workersTotal + hiddenTotal;
+      const dailySales = parseNum("daily-sales");
+      const netProfit = dailySales - totalCost;
+
+      let volumeTons = parseNum("volume-tons");
+      let volumeKg = parseNum("volume-kg");
+      if (volumeTons > 0 && volumeKg === 0) volumeKg = volumeTons * 1000;
+      if (volumeKg > 0 && volumeTons === 0) volumeTons = volumeKg / 1000;
+
+      return {
+        date: state.selectedDate,
+        sourceLocation: document.getElementById("source-location").value.trim(),
+        volumeTons,
+        volumeKg,
+        pineappleCost,
+        truckCost,
+        driverLeaderCost,
+        transportAndFruitCost,
+        wages,
+        workersTotal,
+        bag16x26Kg,
+        bag16x26Price,
+        bag16x26Total,
+        paperCost,
+        electricityCost,
+        stallCost,
+        otherHiddenCost,
+        hiddenTotal,
+        totalCost,
+        dailySales,
+        netProfit,
+        note: document.getElementById("daily-note").value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    // โหลดข้อมูลของวันที่เลือกเข้าฟอร์มรายวัน
+    function loadDailyFormFromDate(isoDate) {
+      const rec = state.dailyRecords[isoDate];
+      document.getElementById("source-location").value = rec?.sourceLocation || "";
+      document.getElementById("volume-tons").value = rec?.volumeTons ? rec.volumeTons : "";
+      document.getElementById("volume-kg").value = rec?.volumeKg ? rec.volumeKg : "";
+      document.getElementById("pineapple-cost").value = rec?.pineappleCost ? rec.pineappleCost : "";
+      document.getElementById("daily-sales").value = rec?.dailySales ? rec.dailySales : "";
+      document.getElementById("truck-cost").value = rec?.truckCost ? rec.truckCost : "";
+      document.getElementById("driver-leader-cost").value = rec?.driverLeaderCost ? rec.driverLeaderCost : "";
+      document.getElementById("daily-note").value = rec?.note || "";
+
+      WORKERS_LIST.forEach((w) => {
+        const el = document.getElementById(`wage-${w.id}`);
+        const wVal = rec?.wages?.[w.id] || 0;
+        if (el) el.value = wVal > 0 ? wVal : "";
+      });
+
+      document.getElementById("bag-16x26-kg").value = rec?.bag16x26Kg ? rec.bag16x26Kg : "";
+      document.getElementById("bag-16x26-price").value = rec?.bag16x26Price ? rec.bag16x26Price : "";
+      document.getElementById("paper-cost").value = rec?.paperCost ? rec.paperCost : "";
+      document.getElementById("electricity-cost").value = rec?.electricityCost ? rec.electricityCost : "";
+      document.getElementById("stall-cost").value = rec?.stallCost ? rec.stallCost : "";
+      document.getElementById("other-hidden-cost").value = rec?.otherHiddenCost ? rec.otherHiddenCost : "";
+
+      recalculateLiveForm();
+    }
+
+    function clearDailyFormInputs() {
+      document.getElementById("source-location").value = "";
+      document.getElementById("volume-tons").value = "";
+      document.getElementById("volume-kg").value = "";
+      document.getElementById("pineapple-cost").value = "";
+      document.getElementById("daily-sales").value = "";
+      document.getElementById("truck-cost").value = "";
+      document.getElementById("driver-leader-cost").value = "";
+      document.getElementById("daily-note").value = "";
+      document.getElementById("quick-wage-all").value = "";
+      WORKERS_LIST.forEach((w) => {
+        const el = document.getElementById(`wage-${w.id}`);
+        if (el) el.value = "";
+      });
+      document.getElementById("bag-16x26-kg").value = "";
+      document.getElementById("bag-16x26-price").value = "";
+      document.getElementById("paper-cost").value = "";
+      document.getElementById("electricity-cost").value = "";
+      document.getElementById("stall-cost").value = "";
+      document.getElementById("other-hidden-cost").value = "";
+      recalculateLiveForm();
+    }
+
+    // คำนวณตัวเลขสดขณะพิมพ์ในฟอร์มรายวัน
+    function recalculateLiveForm() {
+      const calc = readDailyFormValues();
+      document.getElementById("bag-16x26-subtotal").textContent = `${formatMoney(calc.bag16x26Total)} ฿`;
+      document.getElementById("workers-total-display").textContent = `${formatMoney(calc.workersTotal)} บาท`;
+      document.getElementById("hidden-cost-total-display").textContent = `${formatMoney(calc.hiddenTotal)} บาท`;
+
+      document.getElementById("sum-pineapple-cost").textContent = `${formatMoney(calc.pineappleCost)} ฿`;
+      document.getElementById("sum-transport-cost").textContent = `${formatMoney(calc.truckCost + calc.driverLeaderCost)} ฿`;
+      document.getElementById("sum-workers-cost").textContent = `${formatMoney(calc.workersTotal)} ฿`;
+      document.getElementById("sum-hidden-cost").textContent = `${formatMoney(calc.hiddenTotal)} ฿`;
+      document.getElementById("sum-total-cost").textContent = `${formatMoney(calc.totalCost)} บาท`;
+
+      const netEl = document.getElementById("sum-day-net");
+      netEl.textContent = `${calc.netProfit >= 0 ? "+" : ""}${formatMoney(calc.netProfit)} บาท`;
+      netEl.className = `text-lg font-bold tabular-nums ${calc.netProfit >= 0 ? "text-emerald-700" : "text-rose-600"}`;
+    }
+
+    // =========================================================
+    // แสดงผลการ์ดสรุปด้านบน (KPIs)
+    // =========================================================
+    function renderKpis() {
+      const thaiDateStr = formatThaiDate(state.selectedDate);
+      document.getElementById("thai-date-display").textContent = thaiDateStr;
+      document.getElementById("form-thai-date").textContent = thaiDateStr;
+      document.querySelectorAll(".selected-thai-date-short").forEach((el) => {
+        el.textContent = thaiDateStr;
+      });
+
+      const rec = state.dailyRecords[state.selectedDate];
+      const daySales = rec ? Number(rec.dailySales || 0) : 0;
+      const dayCost = rec ? Number(rec.totalCost || 0) : 0;
+      const dayProfit = daySales - dayCost;
+      const dayWorkers = rec ? Number(rec.workersTotal || 0) : 0;
+      const dayHidden = rec ? Number(rec.hiddenTotal || 0) : 0;
+      const dayFruitTransport = rec ? Number(rec.pineappleCost || 0) + Number(rec.truckCost || 0) + Number(rec.driverLeaderCost || 0) : 0;
+
+      document.getElementById("kpi-day-sales").textContent = `${formatMoney(daySales)} ฿`;
+      if (rec) {
+        const loc = rec.sourceLocation ? `รับสับปะรด: ${rec.sourceLocation}` : "มีบันทึกประจำวัน";
+        const vol = rec.volumeTons ? ` ${rec.volumeTons} ตัน` : "";
+        document.getElementById("kpi-day-source-info").textContent = `${loc}${vol}`;
+      } else {
+        document.getElementById("kpi-day-source-info").textContent = "ยังไม่มีการบันทึกข้อมูลวันนี้";
+      }
+
+      document.getElementById("kpi-day-cost").textContent = `${formatMoney(dayCost)} ฿`;
+      document.getElementById("kpi-day-cost-breakdown").textContent =
+        `สับปะรด+รถ ${formatMoney(dayFruitTransport)} • ลูกจ้าง ${formatMoney(dayWorkers)} • แฝง ${formatMoney(dayHidden)}`;
+
+      const profitEl = document.getElementById("kpi-day-profit");
+      profitEl.textContent = `${dayProfit >= 0 ? "+" : ""}${formatMoney(dayProfit)} ฿`;
+      profitEl.className = `mt-2 text-2xl sm:text-3xl font-bold tabular-nums ${dayProfit >= 0 ? "text-emerald-700" : "text-rose-600"}`;
+
+      document.getElementById("kpi-day-workers-total").textContent = `ค่าจ้าง 7 คนวันนี้: ${formatMoney(dayWorkers)} ฿`;
+
+      // ยอดค้างชำระของลูกค้าทั้งหมด
+      let totalCredit = 0;
+      let creditCount = 0;
+      state.customers.forEach((c) => {
+        const bal = Number(c.creditBalance || 0);
+        if (bal > 0) {
+          totalCredit += bal;
+          creditCount += 1;
+        }
+      });
+      document.getElementById("kpi-total-credit").textContent = `${formatMoney(totalCredit)} ฿`;
+      document.getElementById("kpi-credit-customers-count").textContent = `ลูกค้าค้างชำระ ${creditCount} ราย`;
+    }
+
+    // =========================================================
+    // แสดงผลสรุปรายวัน & สรุปยอดทุกเดือน (Tab 2)
+    // =========================================================
+    function getAvailableMonths() {
+      const monthSet = new Set();
+      Object.keys(state.dailyRecords).forEach((d) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+          monthSet.add(d.slice(0, 7));
+        }
+      });
+      state.customerTx.forEach((t) => {
+        if (t.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
+          monthSet.add(t.date.slice(0, 7));
+        }
+      });
+      if (state.selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(state.selectedDate)) {
+        monthSet.add(state.selectedDate.slice(0, 7));
+      }
+      return Array.from(monthSet).sort().reverse();
+    }
+
+    function populateMonthSelects() {
+      const months = getAvailableMonths();
+      const mSelect = document.getElementById("month-filter-select");
+      const cSelect = document.getElementById("customer-month-select");
+      const currentMVal = mSelect.value || state.selectedDate.slice(0, 7);
+      const currentCVal = cSelect.value || state.selectedDate.slice(0, 7);
+
+      const optionsHtml = months
+        .map((ym) => `<option value="${ym}">${formatThaiMonthYear(ym)}</option>`)
+        .join("");
+
+      mSelect.innerHTML = optionsHtml;
+      cSelect.innerHTML = optionsHtml;
+
+      if (months.includes(currentMVal)) mSelect.value = currentMVal;
+      else if (months.length > 0) mSelect.value = months[0];
+
+      if (months.includes(currentCVal)) cSelect.value = currentCVal;
+      else if (months.length > 0) cSelect.value = months[0];
+    }
+
+    function renderMonthlySummary() {
+      populateMonthSelects();
+      const selectedYM = document.getElementById("month-filter-select").value;
+
+      const recordsInMonth = Object.values(state.dailyRecords)
+        .filter((r) => r.date && r.date.startsWith(selectedYM))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      let mSales = 0;
+      let mCost = 0;
+      let mWages = 0;
+      let mHidden = 0;
+      let mTons = 0;
+
+      const dailyTbody = document.getElementById("monthly-daily-tbody");
+      if (recordsInMonth.length === 0) {
+        dailyTbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="py-8 text-center text-gray-400">ยังไม่มีข้อมูลบันทึกรายวันใน${escapeHtml(formatThaiMonthYear(selectedYM))}</td>
+          </tr>
+        `;
+      } else {
+        dailyTbody.innerHTML = recordsInMonth
+          .map((r) => {
+            const sales = Number(r.dailySales || 0);
+            const cost = Number(r.totalCost || 0);
+            const wages = Number(r.workersTotal || 0);
+            const hidden = Number(r.hiddenTotal || 0);
+            const fruitAndTruck = Number(r.pineappleCost || 0) + Number(r.truckCost || 0) + Number(r.driverLeaderCost || 0);
+            const profit = sales - cost;
+            const tons = Number(r.volumeTons || 0);
+
+            mSales += sales;
+            mCost += cost;
+            mWages += wages;
+            mHidden += hidden;
+            mTons += tons;
+
+            const volLabel = r.sourceLocation
+              ? `${escapeHtml(r.sourceLocation)}${tons ? ` (${tons} ตัน)` : ""}`
+              : tons
+              ? `${tons} ตัน`
+              : "-";
+
+            return `
+              <tr class="hover:bg-amber-50/40">
+                <td class="py-3 px-4 font-semibold text-gray-900 whitespace-nowrap">${formatThaiDate(r.date)}</td>
+                <td class="py-3 px-4 text-gray-700">${volLabel}</td>
+                <td class="py-3 px-4 text-right font-semibold text-amber-700">${formatMoney(sales)}</td>
+                <td class="py-3 px-4 text-right text-gray-700">${formatMoney(fruitAndTruck)}</td>
+                <td class="py-3 px-4 text-right text-emerald-700">${formatMoney(wages)}</td>
+                <td class="py-3 px-4 text-right text-orange-700">${formatMoney(hidden)}</td>
+                <td class="py-3 px-4 text-right font-semibold text-rose-600">${formatMoney(cost)}</td>
+                <td class="py-3 px-4 text-right font-bold ${profit >= 0 ? "text-emerald-700" : "text-rose-600"}">
+                  ${profit >= 0 ? "+" : ""}${formatMoney(profit)}
+                </td>
+                <td class="py-3 px-4 text-center whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-edit-date="${r.date}"
+                    class="btn-edit-day text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2.5 py-1 rounded-lg cursor-pointer"
+                  >
+                    แก้ไข
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      const mProfit = mSales - mCost;
+      document.getElementById("m-total-sales").textContent = `${formatMoney(mSales)} ฿`;
+      document.getElementById("m-days-count").textContent = `บันทึกทั้งหมด ${recordsInMonth.length} วัน`;
+      document.getElementById("m-total-cost").textContent = `${formatMoney(mCost)} ฿`;
+      document.getElementById("m-total-volume").textContent = `ปริมาณรับเข้า: ${mTons.toLocaleString("th-TH", { maximumFractionDigits: 2 })} ตัน`;
+
+      const mProfitEl = document.getElementById("m-net-profit");
+      mProfitEl.textContent = `${mProfit >= 0 ? "+" : ""}${formatMoney(mProfit)} ฿`;
+      mProfitEl.className = `mt-1 text-2xl font-bold tabular-nums ${mProfit >= 0 ? "text-emerald-700" : "text-rose-600"}`;
+
+      document.getElementById("m-wages-hidden").textContent = `${formatMoney(mWages + mHidden)} ฿`;
+      document.getElementById("m-wages-hidden-detail").textContent = `ค่าจ้าง ${formatMoney(mWages)} ฿ • แฝง ${formatMoney(mHidden)} ฿`;
+
+      // สรุปยอดทุกเดือน (All Months Summary)
+      const monthGroups = {};
+      Object.values(state.dailyRecords).forEach((r) => {
+        if (!r.date || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return;
+        const ym = r.date.slice(0, 7);
+        if (!monthGroups[ym]) {
+          monthGroups[ym] = { ym, days: 0, sales: 0, wages: 0, hidden: 0, cost: 0 };
+        }
+        monthGroups[ym].days += 1;
+        monthGroups[ym].sales += Number(r.dailySales || 0);
+        monthGroups[ym].wages += Number(r.workersTotal || 0);
+        monthGroups[ym].hidden += Number(r.hiddenTotal || 0);
+        monthGroups[ym].cost += Number(r.totalCost || 0);
+      });
+
+      const allMonthsList = Object.values(monthGroups).sort((a, b) => b.ym.localeCompare(a.ym));
+      const allMonthsTbody = document.getElementById("all-months-summary-tbody");
+
+      if (allMonthsList.length === 0) {
+        allMonthsTbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-gray-400">ยังไม่มีข้อมูลสรุปรายเดือน</td>
+          </tr>
+        `;
+      } else {
+        allMonthsTbody.innerHTML = allMonthsList
+          .map((mg) => {
+            const net = mg.sales - mg.cost;
+            return `
+              <tr class="hover:bg-emerald-50/40">
+                <td class="py-3 px-4 font-bold text-gray-900">${formatThaiMonthYear(mg.ym)}</td>
+                <td class="py-3 px-4 text-right text-gray-700">${mg.days} วัน</td>
+                <td class="py-3 px-4 text-right font-semibold text-amber-700">${formatMoney(mg.sales)} ฿</td>
+                <td class="py-3 px-4 text-right text-emerald-700">${formatMoney(mg.wages)} ฿</td>
+                <td class="py-3 px-4 text-right text-orange-700">${formatMoney(mg.hidden)} ฿</td>
+                <td class="py-3 px-4 text-right font-semibold text-rose-600">${formatMoney(mg.cost)} ฿</td>
+                <td class="py-3 px-4 text-right font-bold ${net >= 0 ? "text-emerald-700" : "text-rose-600"}">
+                  ${net >= 0 ? "+" : ""}${formatMoney(net)} ฿
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    // =========================================================
+    // แสดงผลลูกค้า ยอดซื้อรายเดือน อันดับ 1-10 และยอดค้างชำระ (Tab 3)
+    // =========================================================
+    function renderCustomersSection() {
+      populateMonthSelects();
+      const selectedCustomerMonth = document.getElementById("customer-month-select").value || state.selectedDate.slice(0, 7);
+      const searchText = (document.getElementById("customer-search-input").value || "").trim().toLowerCase();
+
+      // อัปเดต dropdown เลือกลูกค้าในฟอร์มบันทึกการซื้อ
+      const selectEl = document.getElementById("purchase-customer-select");
+      const prevSelectedCust = selectEl.value;
+      selectEl.innerHTML = `<option value="">-- กรุณาเลือกลูกค้า --</option>` +
+        state.customers
+          .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (ค้าง ${formatMoney(c.creditBalance)} ฿)</option>`)
+          .join("");
+      if (prevSelectedCust && state.customers.some((c) => c.id === prevSelectedCust)) {
+        selectEl.value = prevSelectedCust;
+      }
+
+      // คำนวณยอดซื้อรายเดือนและยอดซื้อสะสมของแต่ละคน
+      const monthlyPurchaseByCust = {};
+      const totalPurchaseByCust = {};
+      const monthlyOrderCountByCust = {};
+      const totalOrderCountByCust = {};
+
+      state.customerTx.forEach((tx) => {
+        if (tx.type === "purchase") {
+          const cid = tx.customerId;
+          const amt = Number(tx.amount || 0);
+          totalPurchaseByCust[cid] = (totalPurchaseByCust[cid] || 0) + amt;
+          totalOrderCountByCust[cid] = (totalOrderCountByCust[cid] || 0) + 1;
+          if (tx.date && tx.date.startsWith(selectedCustomerMonth)) {
+            monthlyPurchaseByCust[cid] = (monthlyPurchaseByCust[cid] || 0) + amt;
+            monthlyOrderCountByCust[cid] = (monthlyOrderCountByCust[cid] || 0) + 1;
+          }
+        }
+      });
+
+      // แสดง 1-10 อันดับลูกค้าที่มียอดสั่งซื้อมากที่สุด
+      const topScopeEl = document.getElementById("top-customers-scope");
+      const topScope = topScopeEl ? topScopeEl.value : "month";
+      const topTbody = document.getElementById("top-10-customers-tbody");
+
+      const rankedCustomers = state.customers
+        .map((c) => {
+          const orderAmount =
+            topScope === "all"
+              ? (totalPurchaseByCust[c.id] || 0)
+              : (monthlyPurchaseByCust[c.id] || 0);
+          const orderCount =
+            topScope === "all"
+              ? (totalOrderCountByCust[c.id] || 0)
+              : (monthlyOrderCountByCust[c.id] || 0);
+          return {
+            ...c,
+            orderAmount,
+            orderCount
+          };
+        })
+        .filter((c) => c.orderAmount > 0)
+        .sort((a, b) => b.orderAmount - a.orderAmount)
+        .slice(0, 10);
+
+      if (rankedCustomers.length === 0) {
+        topTbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-7 text-center text-gray-400">
+              ยังไม่มีข้อมูลยอดสั่งซื้อของลูกค้าใน${topScope === "all" ? "ระบบ" : escapeHtml(formatThaiMonthYear(selectedCustomerMonth))}
+            </td>
+          </tr>
+        `;
+      } else {
+        const rankBadges = ["🥇", "🥈", "🥉"];
+        topTbody.innerHTML = rankedCustomers
+          .map((c, idx) => {
+            const rankNum = idx + 1;
+            const badge = rankBadges[idx] || `#${rankNum}`;
+            const credit = Number(c.creditBalance || 0);
+            const rowHighlight = idx < 3 ? "bg-amber-50/40" : "hover:bg-amber-50/30";
+
+            return `
+              <tr class="${rowHighlight}">
+                <td class="py-3 px-4 text-center font-extrabold text-gray-900 whitespace-nowrap">
+                  <span class="inline-flex items-center justify-center min-w-8 px-2.5 py-0.5 rounded-full ${
+                    idx === 0
+                      ? "bg-amber-200 text-amber-950 text-sm"
+                      : idx === 1
+                      ? "bg-slate-200 text-slate-900 text-sm"
+                      : idx === 2
+                      ? "bg-orange-200 text-orange-950 text-sm"
+                      : "bg-gray-100 text-gray-700 text-xs"
+                  }">${badge} ${idx >= 3 ? "" : `อันดับ ${rankNum}`}</span>
+                </td>
+                <td class="py-3 px-4 font-bold text-gray-900">${escapeHtml(c.name)}</td>
+                <td class="py-3 px-4 text-gray-600">${escapeHtml(c.phone || "-")}</td>
+                <td class="py-3 px-4 text-right text-gray-700">${c.orderCount} บิล</td>
+                <td class="py-3 px-4 text-right font-extrabold text-emerald-700">${formatMoney(c.orderAmount)} ฿</td>
+                <td class="py-3 px-4 text-right font-semibold ${credit > 0 ? "text-orange-600" : "text-gray-400"}">
+                  ${formatMoney(credit)} ฿
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      const filteredCustomers = state.customers.filter((c) => {
+        if (!searchText) return true;
+        return (
+          (c.name || "").toLowerCase().includes(searchText) ||
+          (c.phone || "").toLowerCase().includes(searchText) ||
+          (c.note || "").toLowerCase().includes(searchText)
+        );
+      });
+
+      const custTbody = document.getElementById("customers-summary-tbody");
+      if (filteredCustomers.length === 0) {
+        custTbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-gray-400">ยังไม่มีข้อมูลลูกค้า หรือไม่พบรายชื่อที่ค้นหา</td>
+          </tr>
+        `;
+      } else {
+        custTbody.innerHTML = filteredCustomers
+          .map((c) => {
+            const monthBuy = monthlyPurchaseByCust[c.id] || 0;
+            const allBuy = totalPurchaseByCust[c.id] || 0;
+            const credit = Number(c.creditBalance || 0);
+
+            return `
+              <tr class="hover:bg-amber-50/40">
+                <td class="py-3 px-4 font-bold text-gray-900">${escapeHtml(c.name)}</td>
+                <td class="py-3 px-4 text-gray-600">
+                  <div>${escapeHtml(c.phone || "-")}</div>
+                  <div class="text-xs text-gray-400">${escapeHtml(c.note || "")}</div>
+                </td>
+                <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatMoney(monthBuy)} ฿</td>
+                <td class="py-3 px-4 text-right text-gray-700">${formatMoney(allBuy)} ฿</td>
+                <td class="py-3 px-4 text-right font-bold ${credit > 0 ? "text-orange-600" : "text-gray-400"}">
+                  ${formatMoney(credit)} ฿
+                </td>
+                <td class="py-3 px-4 text-center whitespace-nowrap space-x-1">
+                  ${
+                    credit > 0
+                      ? `<button type="button" data-pay-id="${c.id}" class="btn-open-pay text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 py-1 rounded-lg cursor-pointer">รับชำระ</button>`
+                      : ""
+                  }
+                  <button type="button" data-del-cust="${c.id}" class="btn-del-cust text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold px-2 py-1 rounded-lg cursor-pointer">
+                    ลบ
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // ตารางประวัติการซื้อ & ชำระหนี้
+      const txTbody = document.getElementById("customer-transactions-tbody");
+      const sortedTx = [...state.customerTx].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      if (sortedTx.length === 0) {
+        txTbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-gray-400">ยังไม่มีประวัติการซื้อหรือการชำระเงิน</td>
+          </tr>
+        `;
+      } else {
+        txTbody.innerHTML = sortedTx
+          .map((tx) => {
+            const isPayment = tx.type === "payment";
+            return `
+              <tr class="hover:bg-gray-50">
+                <td class="py-3 px-4 whitespace-nowrap text-gray-700">${formatThaiDate(tx.date)}</td>
+                <td class="py-3 px-4 font-semibold text-gray-900">${escapeHtml(tx.customerName || "-")}</td>
+                <td class="py-3 px-4">
+                  <span class="inline-block text-xs px-2 py-0.5 rounded-full font-semibold ${
+                    isPayment ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                  }">
+                    ${isPayment ? "รับชำระหนี้" : "ซื้อสินค้า"}
+                  </span>
+                  <span class="text-gray-600 ml-1">${escapeHtml(tx.note || "")}</span>
+                </td>
+                <td class="py-3 px-4 text-right font-semibold">${isPayment ? "-" : `${formatMoney(tx.amount)} ฿`}</td>
+                <td class="py-3 px-4 text-right font-semibold text-emerald-700">${formatMoney(tx.paid)} ฿</td>
+                <td class="py-3 px-4 text-right font-semibold ${Number(tx.creditAdded || 0) > 0 ? "text-orange-600" : "text-gray-400"}">
+                  ${Number(tx.creditAdded || 0) > 0 ? `+${formatMoney(tx.creditAdded)} ฿` : "0.00 ฿"}
+                </td>
+                <td class="py-3 px-4 text-center">
+                  <button type="button" data-del-tx="${tx.id}" class="btn-del-tx text-xs text-rose-600 hover:underline cursor-pointer">ลบ</button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    // =========================================================
+    // แสดงผลชุดข้อมูลแยกชุด (Tab 4: Data Sets Manager)
+    // =========================================================
+    function renderDatasetsSection() {
+      const dailyList = Object.values(state.dailyRecords).sort((a, b) => b.date.localeCompare(a.date));
+      document.getElementById("ds-count-daily").textContent = `${dailyList.length} รายการ`;
+      document.getElementById("ds-count-workers").textContent = `${WORKERS_LIST.length} คน / วัน`;
+      document.getElementById("ds-count-customers").textContent = `${state.customers.length} ราย`;
+      document.getElementById("ds-count-tx").textContent = `${state.customerTx.length} รายการ`;
+
+      const tbody = document.getElementById("datasets-daily-tbody");
+      if (dailyList.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-gray-400">ยังไม่มีชุดข้อมูลบันทึกรายวัน</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = dailyList
+        .map((r) => {
+          const profit = Number(r.dailySales || 0) - Number(r.totalCost || 0);
+          return `
+            <tr class="hover:bg-amber-50/40">
+              <td class="py-3 px-4 font-bold text-gray-900 whitespace-nowrap">${formatThaiDate(r.date)}</td>
+              <td class="py-3 px-4 text-gray-700">${escapeHtml(r.sourceLocation || "-")} ${r.volumeTons ? `(${r.volumeTons} ตัน)` : ""}</td>
+              <td class="py-3 px-4 text-right font-semibold text-amber-700">${formatMoney(r.dailySales)} ฿</td>
+              <td class="py-3 px-4 text-right font-semibold text-rose-600">${formatMoney(r.totalCost)} ฿</td>
+              <td class="py-3 px-4 text-right font-bold ${profit >= 0 ? "text-emerald-700" : "text-rose-600"}">
+                ${profit >= 0 ? "+" : ""}${formatMoney(profit)} ฿
+              </td>
+              <td class="py-3 px-4 text-gray-600 max-w-xs truncate">${escapeHtml(r.note || "-")}</td>
+              <td class="py-3 px-4 text-center whitespace-nowrap space-x-1">
+                <button type="button" data-view-day="${r.date}" class="btn-view-day text-xs bg-sky-100 hover:bg-sky-200 text-sky-900 font-semibold px-2.5 py-1 rounded-lg cursor-pointer">
+                  ดูรายละเอียด
+                </button>
+                <button type="button" data-edit-date="${r.date}" class="btn-edit-day text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2.5 py-1 rounded-lg cursor-pointer">
+                  แก้ไข
+                </button>
+                <button type="button" data-del-day="${r.date}" class="btn-del-day text-xs bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold px-2.5 py-1 rounded-lg cursor-pointer">
+                  ลบ
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function openDayDetailModal(dateKey) {
+      const r = state.dailyRecords[dateKey];
+      if (!r) return;
+
+      const workerRows = WORKERS_LIST.map((w) => {
+        const amt = Number(r.wages?.[w.id] || 0);
+        return `<div class="flex justify-between text-xs py-1 border-b border-gray-100">
+          <span>${escapeHtml(w.name)}</span>
+          <span class="font-semibold tabular-nums">${formatMoney(amt)} ฿</span>
+        </div>`;
+      }).join("");
+
+      document.getElementById("detail-modal-title").textContent = `รายละเอียดชุดข้อมูลวันที่ ${formatThaiDate(r.date)}`;
+      document.getElementById("detail-modal-body").innerHTML = `
+        <div class="bg-amber-50 p-3.5 rounded-xl space-y-1">
+          <div class="font-bold text-amber-950">1. รับสับปะรด & ขนส่ง & ยอดขาย</div>
+          <div class="text-xs text-gray-700">แหล่งรับ: <strong>${escapeHtml(r.sourceLocation || "-")}</strong> • ปริมาณ: <strong>${r.volumeTons || 0} ตัน</strong> (${r.volumeKg || 0} กก.)</div>
+          <div class="text-xs text-gray-700">ราคาสับปะรดรับเข้า: <strong>${formatMoney(r.pineappleCost)} ฿</strong></div>
+          <div class="text-xs text-gray-700">ค่ารถ: <strong>${formatMoney(r.truckCost)} ฿</strong> • ค่าขับให้นายหัวรถ: <strong>${formatMoney(r.driverLeaderCost)} ฿</strong></div>
+          <div class="text-xs text-emerald-800 font-bold pt-1">ยอดขายวันนี้: ${formatMoney(r.dailySales)} ฿</div>
+        </div>
+
+        <div class="bg-emerald-50 p-3.5 rounded-xl space-y-1">
+          <div class="font-bold text-emerald-950 mb-1">2. ค่าจ้างลูกจ้าง 7 คน (รวม ${formatMoney(r.workersTotal)} ฿)</div>
+          ${workerRows}
+        </div>
+
+        <div class="bg-orange-50 p-3.5 rounded-xl space-y-1">
+          <div class="font-bold text-orange-950">3. ต้นทุนแฝงรายวัน (รวม ${formatMoney(r.hiddenTotal)} ฿)</div>
+          <div class="text-xs text-gray-700">ถุง 16×26 (${r.bag16x26Kg || 0} กก. × ${r.bag16x26Price || 0} ฿): <strong>${formatMoney(r.bag16x26Total)} ฿</strong></div>
+          <div class="text-xs text-gray-700">กระดาษ: <strong>${formatMoney(r.paperCost)} ฿</strong> • ค่าไฟ: <strong>${formatMoney(r.electricityCost)} ฿</strong> • ค่าแผง: <strong>${formatMoney(r.stallCost)} ฿</strong></div>
+          <div class="text-xs text-gray-700">ต้นทุนแฝงอื่นๆ: <strong>${formatMoney(r.otherHiddenCost)} ฿</strong></div>
+        </div>
+
+        <div class="bg-gray-100 p-3.5 rounded-xl flex justify-between items-center">
+          <span class="font-bold text-gray-900">ต้นทุนรวมวันนี้:</span>
+          <span class="text-lg font-extrabold text-rose-600 tabular-nums">${formatMoney(r.totalCost)} ฿</span>
+        </div>
+      `;
+
+      document.getElementById("detail-modal").classList.remove("hidden");
+    }
+
+    function renderAll() {
+      renderKpis();
+      renderMonthlySummary();
+      renderCustomersSection();
+      renderDatasetsSection();
+    }
+
+    // =========================================================
+    // การจัดการเหตุการณ์ (Events)
+    // =========================================================
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
+      });
+
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? "nav-tab active-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white text-amber-900 shadow-sm"
+          : "nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white/15 hover:bg-white/25 text-white";
+      });
+
+      renderAll();
+    }
+
+    function changeWorkingDate(newIsoDate) {
+      if (!newIsoDate) return;
+      state.selectedDate = newIsoDate;
+      document.getElementById("global-date-input").value = newIsoDate;
+      loadDailyFormFromDate(newIsoDate);
+      renderAll();
+    }
+
+    function bindEvents() {
+      // เปลี่ยนแท็บ
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // เปลี่ยนวันที่ทำงานหลัก
+      document.getElementById("global-date-input").addEventListener("change", (e) => {
+        if (e.target.value) changeWorkingDate(e.target.value);
+      });
+
+      // ปุ่มลัด 01/01/2569 (2026-01-01)
+      document.getElementById("btn-sample-010169").addEventListener("click", async () => {
+        if (!state.dailyRecords["2026-01-01"]) {
+          await seedSampleData(false);
+        }
+        changeWorkingDate("2026-01-01");
+      });
+
+      // ปุ่มลัดวันนี้
+      document.getElementById("btn-today").addEventListener("click", () => {
+        changeWorkingDate(getTodayISO());
+      });
+
+      // ซิงค์ ตัน <-> กก. อัตโนมัติ
+      document.getElementById("volume-tons").addEventListener("input", (e) => {
+        const tons = parseFloat(e.target.value);
+        if (Number.isFinite(tons) && tons >= 0) {
+          document.getElementById("volume-kg").value = tons > 0 ? tons * 1000 : "";
+        }
+      });
+
+      document.getElementById("volume-kg").addEventListener("input", (e) => {
+        const kg = parseFloat(e.target.value);
+        if (Number.isFinite(kg) && kg >= 0) {
+          document.getElementById("volume-tons").value = kg > 0 ? kg / 1000 : "";
+        }
+      });
+
+      // คำนวณสดทุกครั้งที่กรอกค่าใช้จ่ายหรือยอดขาย
+      document.querySelectorAll(".calc-trigger").forEach((el) => {
+        el.addEventListener("input", recalculateLiveForm);
+      });
+
+      // ใส่ค่าจ้างเท่ากันทั้ง 7 คน
+      document.getElementById("btn-apply-wage-all").addEventListener("click", () => {
+        const amt = parseNum("quick-wage-all");
+        WORKERS_LIST.forEach((w) => {
+          const inp = document.getElementById(`wage-${w.id}`);
+          if (inp) inp.value = amt > 0 ? amt : "";
+        });
+        recalculateLiveForm();
+        showToast(`ใส่ค่าจ้าง ${formatMoney(amt)} บาท ให้ลูกจ้างทั้ง 7 คนแล้ว`);
+      });
+
+      // บันทึกข้อมูลรายวัน
+      document.getElementById("daily-record-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const recordObj = readDailyFormValues();
+        await persistDailyRecord(state.selectedDate, recordObj);
+        renderAll();
+        showToast(`บันทึกข้อมูลวันที่ ${formatThaiDate(state.selectedDate)} เรียบร้อยแล้ว`);
+      });
+
+      // ล้างช่องกรอกฟอร์มรายวัน
+      document.getElementById("btn-clear-daily-form").addEventListener("click", () => {
+        clearDailyFormInputs();
+        showToast("ล้างช่องกรอกในฟอร์มแล้ว", "warning");
+      });
+
+      // เปลี่ยนตัวกรองเดือนในแท็บสรุปเดือน & ลูกค้า
+      document.getElementById("month-filter-select").addEventListener("change", renderMonthlySummary);
+      document.getElementById("customer-month-select").addEventListener("change", renderCustomersSection);
+      document.getElementById("top-customers-scope").addEventListener("change", renderCustomersSection);
+      document.getElementById("customer-search-input").addEventListener("input", renderCustomersSection);
+
+      // แสดงตัวอย่างยอดค้างเพิ่มในฟอร์มบันทึกการซื้อของลูกค้า
+      const updatePurchasePreview = () => {
+        const buy = parseNum("purchase-amount");
+        const paid = parseNum("purchase-paid");
+        const added = Math.max(0, buy - paid);
+        document.getElementById("purchase-credit-preview").textContent = `${formatMoney(added)} บาท`;
+      };
+      document.getElementById("purchase-amount").addEventListener("input", updatePurchasePreview);
+      document.getElementById("purchase-paid").addEventListener("input", updatePurchasePreview);
+
+      // เพิ่มลูกค้าใหม่
+      document.getElementById("add-customer-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("customer-name").value.trim();
+        if (!name) return;
+
+        const phone = document.getElementById("customer-phone").value.trim();
+        const initialCredit = parseNum("customer-initial-credit");
+        const note = document.getElementById("customer-note").value.trim();
+
+        const newCustomer = {
+          id: `cust_${Date.now()}`,
+          name,
+          phone,
+          creditBalance: initialCredit,
+          note
+        };
+
+        await persistCustomer(newCustomer);
+
+        if (initialCredit > 0) {
+          await persistCustomerTx({
+            id: `tx_${Date.now()}`,
+            customerId: newCustomer.id,
+            customerName: newCustomer.name,
+            date: state.selectedDate,
+            type: "purchase",
+            amount: initialCredit,
+            paid: 0,
+            creditAdded: initialCredit,
+            note: "ยอดค้างยกมา"
+          });
+        }
+
+        e.target.reset();
+        renderAll();
+        showToast(`เพิ่มลูกค้า "${name}" เรียบร้อยแล้ว`);
+      });
+
+      // บันทึกรายการซื้อของลูกค้า
+      document.getElementById("customer-purchase-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const custId = document.getElementById("purchase-customer-select").value;
+        const customer = state.customers.find((c) => c.id === custId);
+        if (!customer) {
+          showToast("กรุณาเลือกลูกค้าก่อน", "error");
+          return;
+        }
+
+        const pDate = document.getElementById("purchase-date-input").value || state.selectedDate;
+        const amount = parseNum("purchase-amount");
+        const paid = parseNum("purchase-paid");
+        const creditAdded = Math.max(0, amount - paid);
+        const note = document.getElementById("purchase-note").value.trim() || "ซื้อสับปะรด";
+
+        customer.creditBalance = Number(customer.creditBalance || 0) + creditAdded;
+        await persistCustomer(customer);
+
+        await persistCustomerTx({
+          id: `tx_${Date.now()}`,
+          customerId: customer.id,
+          customerName: customer.name,
+          date: pDate,
+          type: "purchase",
+          amount,
+          paid,
+          creditAdded,
+          note
+        });
+
+        document.getElementById("purchase-amount").value = "";
+        document.getElementById("purchase-paid").value = "";
+        document.getElementById("purchase-note").value = "";
+        updatePurchasePreview();
+        renderAll();
+        showToast(`บันทึกรายการซื้อของ "${customer.name}" แล้ว`);
+      });
+
+      // Event Delegation สำหรับปุ่มในตารางต่างๆ
+      document.addEventListener("click", async (e) => {
+        const editBtn = e.target.closest(".btn-edit-day");
+        if (editBtn) {
+          const dateKey = editBtn.dataset.editDate;
+          changeWorkingDate(dateKey);
+          switchTab("daily");
+          showToast(`โหลดข้อมูลวันที่ ${formatThaiDate(dateKey)} สำหรับแก้ไข`);
+          return;
+        }
+
+        const viewBtn = e.target.closest(".btn-view-day");
+        if (viewBtn) {
+          openDayDetailModal(viewBtn.dataset.viewDay);
+          return;
+        }
+
+        const delDayBtn = e.target.closest(".btn-del-day");
+        if (delDayBtn) {
+          const dKey = delDayBtn.dataset.delDay;
+          await removeDailyRecord(dKey);
+          if (state.selectedDate === dKey) clearDailyFormInputs();
+          renderAll();
+          showToast(`ลบข้อมูลวันที่ ${formatThaiDate(dKey)} แล้ว`, "warning");
+          return;
+        }
+
+        const payBtn = e.target.closest(".btn-open-pay");
+        if (payBtn) {
+          const c = state.customers.find((x) => x.id === payBtn.dataset.payId);
+          if (!c) return;
+          document.getElementById("pay-customer-id").value = c.id;
+          document.getElementById("pay-customer-name").textContent = c.name;
+          document.getElementById("pay-current-credit").textContent = `${formatMoney(c.creditBalance)} ฿`;
+          document.getElementById("pay-amount-input").value = "";
+          document.getElementById("pay-note-input").value = "";
+          document.getElementById("pay-credit-modal").classList.remove("hidden");
+          return;
+        }
+
+        const delCustBtn = e.target.closest(".btn-del-cust");
+        if (delCustBtn) {
+          await removeCustomer(delCustBtn.dataset.delCust);
+          renderAll();
+          showToast("ลบข้อมูลลูกค้าแล้ว", "warning");
+          return;
+        }
+
+        const delTxBtn = e.target.closest(".btn-del-tx");
+        if (delTxBtn) {
+          await removeCustomerTx(delTxBtn.dataset.delTx);
+          renderAll();
+          showToast("ลบประวัติรายการแล้ว", "warning");
+        }
+      });
+
+      // โมดัลรับชำระหนี้
+      const closePayModal = () => document.getElementById("pay-credit-modal").classList.add("hidden");
+      document.getElementById("close-pay-modal").addEventListener("click", closePayModal);
+      document.getElementById("cancel-pay-modal").addEventListener("click", closePayModal);
+
+      document.getElementById("btn-pay-full").addEventListener("click", () => {
+        const cid = document.getElementById("pay-customer-id").value;
+        const c = state.customers.find((x) => x.id === cid);
+        if (c) {
+          document.getElementById("pay-amount-input").value = Number(c.creditBalance || 0);
+        }
+      });
+
+      document.getElementById("pay-credit-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cid = document.getElementById("pay-customer-id").value;
+        const c = state.customers.find((x) => x.id === cid);
+        if (!c) return;
+
+        const payAmt = parseNum("pay-amount-input");
+        if (payAmt <= 0) return;
+
+        const actualPaid = Math.min(payAmt, Number(c.creditBalance || 0));
+        c.creditBalance = Math.max(0, Number(c.creditBalance || 0) - payAmt);
+        await persistCustomer(c);
+
+        await persistCustomerTx({
+          id: `tx_pay_${Date.now()}`,
+          customerId: c.id,
+          customerName: c.name,
+          date: state.selectedDate,
+          type: "payment",
+          amount: 0,
+          paid: payAmt,
+          creditAdded: 0,
+          note: document.getElementById("pay-note-input").value.trim() || `รับชำระหนี้ (${formatMoney(actualPaid)} ฿)`
+        });
+
+        closePayModal();
+        renderAll();
+        showToast(`รับชำระเงินจาก "${c.name}" จำนวน ${formatMoney(payAmt)} บาทแล้ว`);
+      });
+
+      // ปิดโมดัลรายละเอียดรายวัน
+      const closeDetailModal = () => document.getElementById("detail-modal").classList.add("hidden");
+      document.getElementById("close-detail-modal").addEventListener("click", closeDetailModal);
+      document.getElementById("btn-close-detail-bottom").addEventListener("click", closeDetailModal);
+
+      // ปุ่มเติมข้อมูลตัวอย่าง 01/01/2569 ในหน้าจัดการชุดข้อมูล
+      document.getElementById("btn-seed-sample-data").addEventListener("click", () => seedSampleData(true));
+
+      // ส่งออก JSON ทั้งหมด
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          projectId: firebaseConfig.projectId,
+          dailyRecords: state.dailyRecords,
+          customers: state.customers,
+          customerTransactions: state.customerTx
+        };
+        downloadFile(
+          `pineapple-data-${state.selectedDate}.json`,
+          JSON.stringify(payload, null, 2),
+          "application/json"
+        );
+        showToast("ส่งออกไฟล์สำรอง JSON เรียบร้อยแล้ว");
+      });
+
+      // ส่งออกบันทึกรายวันเป็น CSV เปิดใน Excel ได้ทันที
+      document.getElementById("btn-export-daily-csv").addEventListener("click", () => {
+        const rows = Object.values(state.dailyRecords).sort((a, b) => a.date.localeCompare(b.date));
+        const headers = [
+          "วันที่ (พ.ศ.)",
+          "แหล่งรับ",
+          "ปริมาณ (ตัน)",
+          "ยอดขาย (บาท)",
+          "ราคาสับปะรด (บาท)",
+          "ค่ารถ (บาท)",
+          "ค่าขับนายหัวรถ (บาท)",
+          "ค่าจ้าง 7 คน (บาท)",
+          "ถุง 16x26 (บาท)",
+          "กระดาษ (บาท)",
+          "ค่าไฟ (บาท)",
+          "ค่าแผง (บาท)",
+          "ต้นทุนแฝงอื่นๆ (บาท)",
+          "ต้นทุนรวม (บาท)",
+          "กำไร/ขาดทุน (บาท)",
+          "หมายเหตุ"
+        ];
+
+        const csvLines = [
+          headers.join(","),
+          ...rows.map((r) =>
+            [
+              formatThaiDate(r.date),
+              r.sourceLocation || "",
+              r.volumeTons || 0,
+              r.dailySales || 0,
+              r.pineappleCost || 0,
+              r.truckCost || 0,
+              r.driverLeaderCost || 0,
+              r.workersTotal || 0,
+              r.bag16x26Total || 0,
+              r.paperCost || 0,
+              r.electricityCost || 0,
+              r.stallCost || 0,
+              r.otherHiddenCost || 0,
+              r.totalCost || 0,
+              (Number(r.dailySales || 0) - Number(r.totalCost || 0)),
+              r.note || ""
+            ]
+              .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+              .join(",")
+          )
+        ];
+
+        downloadFile(`pineapple-daily-${state.selectedDate}.csv`, "\uFEFF" + csvLines.join("\n"), "text/csv;charset=utf-8;");
+        showToast("ส่งออกไฟล์ CSV สำหรับเปิดใน Excel แล้ว");
+      });
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================
+    // เริ่มต้นแอปพลิเคชัน
+    // =========================================================
+    async function initApp() {
+      buildWorkersInputs();
+      bindEvents();
+
+      document.getElementById("global-date-input").value = state.selectedDate;
+      document.getElementById("purchase-date-input").value = state.selectedDate;
+
+      const hadCache = loadLocalCache();
+      if (!hadCache) {
+        const { sampleDaily, sampleCustomers, sampleTx } = getSampleSeedData();
+        state.dailyRecords = sampleDaily;
+        state.customers = sampleCustomers;
+        state.customerTx = sampleTx;
+        saveLocalCache();
+      }
+
+      loadDailyFormFromDate(state.selectedDate);
+      renderAll();
+      attachFirestoreListeners();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
